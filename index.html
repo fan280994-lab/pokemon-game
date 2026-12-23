@@ -9,10 +9,13 @@
 <style>
   *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
   img{-webkit-user-drag:none;user-drag:none}
-  html,body{margin:0;height:100%;overscroll-behavior:none}
+  /* 版面只用 svh/svw（小視窗尺寸）：iOS Safari 網址列伸縮時 sv 尺寸不變，
+     遊戲不會被工具列推著跳；不用 dvh/vh，那兩個會跟著工具列變。 */
+  html,body{margin:0;width:100svw;height:100svh;overscroll-behavior:none}
   body{
-    position:fixed;inset:0;width:100%;
-    touch-action:manipulation;-webkit-touch-callout:none;
+    position:fixed;left:0;top:0;
+    touch-action:none;-webkit-touch-callout:none;
+    -webkit-text-size-adjust:100%;text-size-adjust:100%;
     -webkit-user-select:none;user-select:none;
     font-family:"PingFang TC","Microsoft JhengHei",system-ui,sans-serif;
     background:
@@ -21,13 +24,20 @@
       #0b1026;color:#fff;overflow:hidden;
     padding-bottom:max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px));
   }
-  #app{width:100%;height:calc(100svh - max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)));
-    display:flex;flex-direction:column;padding:4px 6px calc(4px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)));gap:4px}
-  #app:fullscreen,#app:-webkit-full-screen{height:100svh;padding:4px 6px;background:#0b1026}
+  #app{position:fixed;left:0;top:0;width:100svw;height:calc(100svh - max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)));
+    display:flex;flex-direction:column;padding:4px 6px calc(4px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)));gap:4px;
+    touch-action:none;contain:layout style}
+  #app:fullscreen,#app:-webkit-full-screen{width:100svw;height:100svh;background:#0b1026;
+    padding:calc(4px + env(safe-area-inset-top,0px)) calc(6px + env(safe-area-inset-right,0px)) calc(4px + env(safe-area-inset-bottom,0px)) calc(6px + env(safe-area-inset-left,0px))}
+  @media (orientation:landscape){
+    #app{padding-top:calc(4px + env(safe-area-inset-top,0px));
+      padding-left:calc(6px + env(safe-area-inset-left,0px));
+      padding-right:calc(6px + env(safe-area-inset-right,0px))}
+  }
   :fullscreen #arena{border-radius:10px}
 
   /* ---------- HUD ---------- */
-  #hud{display:flex;align-items:center;gap:7px}
+  #hud{display:flex;align-items:center;gap:7px;height:37px;flex:none;contain:layout style}
   .pill{background:#ffffff14;border:1px solid #ffffff22;border-radius:999px;padding:5px 11px;font-size:13px;font-weight:700;white-space:nowrap}
   .pill b{color:#ffd83d;font-size:15px}
   #moneyPill{flex:1;text-align:center;font-size:14px}
@@ -38,10 +48,10 @@
   .iconBtn:active{transform:scale(.92)}
   .iconBtn.on{background:#ffd83d;color:#4a2b00;border-color:#ffd83d}
   .iconBtn.off{opacity:.45}
-  .iconBtn.confirm{background:#ff4757;color:#fff;border-color:#fff;animation:cannonPulse .3s ease-in-out infinite alternate}
+  .iconBtn.confirm{background:#ff4757;color:#fff;border-color:#fff;animation:confirmPulse .3s ease-in-out infinite alternate}
 
   /* ---------- Battlefield ---------- */
-  #arena{position:relative;flex:1;min-height:0;border-radius:14px;overflow:hidden;
+  #arena{position:relative;flex:1;min-height:0;border-radius:14px;overflow:hidden;container-type:size;
     background:linear-gradient(180deg,#6ec3f7 0%,#aee3ff 34%,#d8f4ff 52%,#9ede7e 52.5%,#6fc254 78%,#4f9a3d 100%);
     border:2px solid #ffffff2e;box-shadow:0 6px 18px #0008;touch-action:none}
   #arena.dusk{background:linear-gradient(180deg,#5b4b9e 0%,#c86b98 34%,#ffb37e 52%,#7fae5e 52.5%,#598a44 78%,#3f6e31 100%)}
@@ -64,14 +74,15 @@
       repeating-linear-gradient(0deg,transparent 0 30px,#00000014 30px 32px),
       repeating-linear-gradient(100deg,transparent 0 76px,#ffffff12 76px 78px),
       linear-gradient(180deg,transparent,#1d4d1a30)}
-  .cloud{position:absolute;background:#ffffffd9;border-radius:99px;animation:drift linear infinite;pointer-events:none;z-index:1}
+  .cloud{position:absolute;background:#ffffffd9;border-radius:99px;animation:drift ease-in-out infinite alternate;pointer-events:none;z-index:1}
   @keyframes drift{from{transform:translateX(-30px)}to{transform:translateX(30px)}}
   .hill{position:absolute;bottom:44%;border-radius:50% 50% 0 0;background:#7cc46588;pointer-events:none;z-index:1;
     box-shadow:inset -18px -6px 24px #2f6b2a44,inset 14px 8px 20px #ffffff33}
   #arena.dusk .hill{background:#5d8a4e88} #arena.night .hill{background:#33543a99}
   #groundLine{position:absolute;left:0;right:0;bottom:19%;height:3px;background:#00000022;pointer-events:none;z-index:2}
 
-  .base{position:absolute;bottom:10%;width:min(20.5%,36svh);z-index:4;pointer-events:none;text-align:center}
+  .base{position:absolute;bottom:10%;width:min(20.5%,36svh);width:min(20.5%,calc(68cqh - 24px));
+    z-index:4;pointer-events:none;text-align:center}
   .base::after{content:"";position:absolute;left:8%;right:8%;bottom:-7px;height:14px;border-radius:50%;
     background:radial-gradient(ellipse,#00000055,transparent 70%)}
   .base svg{width:100%;display:block;position:relative;z-index:1}
@@ -87,10 +98,9 @@
   #enemyHpFill{background:linear-gradient(90deg,#ff4757,#ff9f43)}
   .base.hit svg{animation:baseShake .3s ease}
   @keyframes baseShake{30%{transform:translateX(-3px) rotate(-1.5deg)}65%{transform:translateX(3px)}}
-  #arena.quake{animation:quake .45s ease}
-  #arena.miniQuake{animation:miniQuake .28s ease}
-  @keyframes quake{15%{transform:translate(5px,6px) rotate(.7deg)}35%{transform:translate(-6px,-4px) rotate(-.7deg)}55%{transform:translate(4px,3px)}75%{transform:translate(-3px,-2px)}100%{transform:none}}
-  @keyframes miniQuake{30%{transform:translate(2px,3px)}60%{transform:translate(-2px,-1px)}100%{transform:none}}
+  /* 整場震動只留傳說砲／勝負時的小幅版；一般招式不再震整個戰場，避免畫面一直跳 */
+  #arena.quake{animation:quake .4s ease}
+  @keyframes quake{20%{transform:translate(3px,3px)}45%{transform:translate(-3px,-2px)}70%{transform:translate(2px,1px)}100%{transform:none}}
   #cannonBeam{position:absolute;left:7%;right:2%;height:52px;border-radius:99px;z-index:18;pointer-events:none;opacity:0;
     background:linear-gradient(180deg,transparent,#ff9f1c 22%,#ffe93d 42%,#fff 50%,#ffe93d 58%,#ff9f1c 78%,transparent);
     box-shadow:0 0 18px #ffd83d}
@@ -102,7 +112,7 @@
   @keyframes flashFire{0%{opacity:0}12%{opacity:1}100%{opacity:0}}
   .shockwave{position:absolute;width:110px;height:110px;border-radius:50%;border:6px solid #ffe93d;z-index:18;pointer-events:none;
     transform:translate(-50%,50%) scale(.25);box-shadow:0 0 14px #ffd83d;animation:shockOut .85s ease-out forwards}
-  @keyframes shockOut{to{transform:translate(-50%,50%) scale(14);opacity:0}}
+  @keyframes shockOut{to{transform:translate(-50%,50%) scale(7);opacity:0}}
   .pillar{position:absolute;bottom:8%;width:54px;height:78%;z-index:17;pointer-events:none;border-radius:99px;
     transform:translateX(-50%);transform-origin:bottom;animation:pillarUp .75s ease-out forwards;
     background:linear-gradient(180deg,transparent,#ff9f1c88 30%,#ffe93dcc 62%,#fff 88%);
@@ -112,7 +122,7 @@
 
   /* ---------- 立體感單位（輕量版）：單層圖＋地面影＋遠近大小＋朝前傾斜＋擠壓伸展 ----------
      不用真 3D（preserve-3d/rotateY/擠出層/濾鏡），手機才不會負荷爆掉重載頁面 */
-  .unit{position:absolute;left:0;pointer-events:none;max-width:34svh}
+  .unit{position:absolute;left:0;pointer-events:none;max-width:min(34svh,260px);max-width:min(260px,82cqh);contain:layout style}
   .unit .bob{position:relative;width:100%;height:100%;transform:skewX(calc(var(--depthX)*-2deg))}
   .unit img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;object-position:bottom;display:block}
   .unit .shadow{position:absolute;left:14%;right:14%;bottom:-5px;height:11px;border-radius:50%;z-index:-1;
@@ -124,7 +134,7 @@
   .unit.dying .bob{animation:dieBob .5s ease forwards}
   @keyframes dieBob{to{transform:translateY(14%) scale(.3) rotate(-38deg)}}
   .unit .hpBar{position:absolute;left:12%;right:12%;top:-8px;height:5px;border-radius:99px;background:#000a;overflow:hidden;border:1px solid #fff7;z-index:3}
-  .unit .hpBar>i{display:block;height:100%;background:linear-gradient(90deg,#2ee66b,#a6f750);transition:width .18s}
+  .unit .hpBar>i{display:block;width:100%;height:100%;transform-origin:left center;background:linear-gradient(90deg,#2ee66b,#a6f750);transition:transform .18s}
   .unit.enemy .hpBar>i{background:linear-gradient(90deg,#ffcf3f,#ff8a3d)}
   .unit .hpBar>i.low{background:linear-gradient(90deg,#ff4757,#ff9f43)!important}
   .dust{position:absolute;width:11px;height:11px;border-radius:50%;background:#ffffffaa;z-index:3;pointer-events:none}
@@ -268,11 +278,13 @@
     clip-path:polygon(56% 0,88% 0,62% 34%,92% 34%,34% 100%,48% 58%,14% 58%);
     animation:boltFlash .34s ease-out forwards}
   @keyframes boltFlash{0%{opacity:0}18%{opacity:1}45%{opacity:.35}65%{opacity:1}100%{opacity:0}}
-  .fxSpike{position:absolute;bottom:9%;width:34px;height:0;z-index:13;pointer-events:none;transform:translateX(-50%);
+  .fxSpike{position:absolute;bottom:9%;width:34px;height:var(--spikeH,96px);z-index:13;pointer-events:none;
+    transform:translateX(-50%) scaleY(0);transform-origin:50% 100%;
     background:linear-gradient(90deg,#5d3a1e,#c98d4e 48%,#7a4d24);
     clip-path:polygon(50% 0,100% 100%,0 100%);
     animation:spikeUp .62s ease-out forwards}
-  @keyframes spikeUp{0%{height:0}22%{height:var(--spikeH,96px)}55%{height:var(--spikeH,96px)}100%{height:0;opacity:.4}}
+  @keyframes spikeUp{0%{transform:translateX(-50%) scaleY(0)}22%{transform:translateX(-50%) scaleY(1)}
+    55%{transform:translateX(-50%) scaleY(1)}100%{transform:translateX(-50%) scaleY(0);opacity:.4}}
   .fxVortex{position:absolute;width:64px;height:64px;border-radius:50%;z-index:15;pointer-events:none;transform:translate(-50%,50%) scale(.4);
     background:conic-gradient(from 0deg,transparent 0 16%,#dff4ff 24%,transparent 40% 56%,#9fdcff 64%,transparent 80%);
     animation:vortexOut .45s ease-out forwards}
@@ -288,27 +300,29 @@
   @keyframes bannerIn{0%{opacity:0;transform:translate(-50%,-8px)}14%{opacity:1;transform:translate(-50%,0)}82%{opacity:1}100%{opacity:0;transform:translate(-50%,0)}}
 
   /* ---------- Wallet + cannon ---------- */
-  #bottomRow{display:flex;gap:8px;align-items:stretch}
+  #bottomRow{display:flex;gap:8px;align-items:stretch;height:104px;flex:none;contain:layout style}
   #midRow{display:flex;flex-direction:column;gap:6px;width:196px;flex:none}
   .midBtn{position:relative;overflow:hidden;border:2px solid #ffffff30;background:#ffffff14;color:#fff;border-radius:14px;
     padding:4px 10px;font-size:13.5px;font-weight:900;cursor:pointer;min-height:0;flex:1;text-align:left;line-height:1.25}
-  .midBtn small{display:block;font-size:10.5px;white-space:nowrap;overflow:hidden;color:#ffd83d;font-weight:800}
+  .midBtn small{display:block;font-size:10.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:#ffd83d;font-weight:800}
   .midBtn:active{transform:scale(.97)}
   .midBtn:disabled{opacity:.45;cursor:default}
   #walletBtn{flex:1}
   #cannonBtn{flex:1.15;text-align:center}
   #cannonBtn .fill{position:absolute;left:0;top:0;bottom:0;width:100%;transform:scaleX(0);transform-origin:left center;background:linear-gradient(90deg,#ff9f1c88,#ffd83d88);z-index:0}
   #cannonBtn span{position:relative;z-index:1}
-  #cannonBtn.ready{border-color:#ffd83d;animation:cannonPulse .6s ease-in-out infinite alternate}
-  @keyframes cannonPulse{from{transform:scale(1)}to{transform:scale(1.035)}}
+  /* 就緒提示用光暈不用縮放：按鈕位置/大小不動，才不會看起來一直跳 */
+  #cannonBtn.ready{border-color:#ffd83d;animation:readyPulse .6s ease-in-out infinite alternate}
+  @keyframes readyPulse{from{box-shadow:0 0 0 0 #ffd83d00}to{box-shadow:0 0 12px 2px #ffd83d88}}
+  @keyframes confirmPulse{from{opacity:1}to{opacity:.55}}
 
   /* ---------- Summon bar ---------- */
   #summonBar{display:grid;grid-template-columns:repeat(10,1fr);gap:5px;flex:1}
   .sumBtn{position:relative;overflow:hidden;border:2px solid #ffffff2c;background:linear-gradient(180deg,#ffffff1f,#ffffff0d);
-    border-radius:14px;padding:3px 1px 4px;cursor:pointer;color:#fff;text-align:center;min-height:100px}
+    border-radius:14px;padding:3px 1px 4px;cursor:pointer;color:#fff;text-align:center;height:104px;touch-action:none}
   .sumBtn img{width:38px;height:38px;object-fit:contain;display:block;margin:0 auto}
-  .sumBtn .n{font-size:11px;font-weight:900;line-height:1.15;white-space:nowrap}
-  .sumBtn .mv{font-size:10px;font-weight:900;line-height:1.2;white-space:nowrap}
+  .sumBtn .n{font-size:11px;font-weight:900;line-height:1.15;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .sumBtn .mv{font-size:10px;font-weight:900;line-height:1.2;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
   .sumBtn .c{font-size:11px;font-weight:900;color:#ffd83d;line-height:1.15}
   .sumBtn .sp{font-size:10.5px;font-weight:900;line-height:1.2;letter-spacing:.02em}
   .sp.t5{color:#ff5d8f}.sp.t4{color:#ffd83d}.sp.t3{color:#7dff9a}.sp.t2{color:#7fd8ff}.sp.t1{color:#b9cdf5}
@@ -319,8 +333,8 @@
   #hintLine{display:none}
 
   /* ---------- Overlay ---------- */
-  #overlay{position:fixed;inset:0;background:#060a1ed9;z-index:40;
-    display:none;place-items:center;padding:18px;overflow-y:auto}
+  #overlay{position:fixed;left:0;top:0;width:100svw;height:100svh;background:#060a1ed9;z-index:40;
+    display:none;place-items:center;padding:18px;overflow-y:auto;overscroll-behavior:contain}
   #overlay.show{display:grid}
   .card{background:linear-gradient(170deg,#22335f,#141e3d);border:2px solid #ffd83d66;border-radius:24px;
     padding:16px 20px;text-align:center;max-width:600px;width:100%;max-height:100%;overflow-y:auto;
@@ -339,17 +353,20 @@
   .roster span{background:#ffd83d22;border:1px solid #ffd83d66;color:#ffe9a3;border-radius:99px;
     font-size:12px;font-weight:900;padding:2px 9px}
   @media (max-height:520px){
-    .sumBtn{min-height:86px} .sumBtn img{width:30px;height:30px}
+    #bottomRow{height:90px} .sumBtn{height:90px} .sumBtn img{width:30px;height:30px}
+    #hud{height:31px}
     .pill{padding:3px 9px;font-size:12px} .iconBtn{width:31px;height:31px}
     #midRow{width:172px}
   }
   @media (orientation:portrait){
-    #app{position:fixed;left:50%;max-width:none;margin:0;
-      top:calc(50% - max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)) / 2);
+    /* 中心點用 svw/svh 定位：工具列伸縮改變的是大視窗高度，用 % 定位會讓整台遊戲上下跳 */
+    #app{left:50svw;max-width:none;margin:0;
+      top:calc(50svh - max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)) / 2);
       width:calc(100svh - max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)));
       height:100svw;transform:translate(-50%,-50%) rotate(90deg)}
-    #overlay{inset:auto;left:50%;padding:10px;
-      top:calc(50% - max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)) / 2);
+    #bottomRow{height:92px} .sumBtn{height:92px} #midRow{width:148px}
+    #overlay{left:50svw;padding:10px;
+      top:calc(50svh - max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)) / 2);
       width:calc(100svh - max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)));
       height:100svw;transform:translate(-50%,-50%) rotate(90deg)}
     .card{padding:10px 16px}
@@ -359,8 +376,8 @@
     .howRow img{width:34px;height:34px}
     .roster{margin:6px 0 0}
     .bigBtn{font-size:16px;padding:9px 30px;margin-top:8px;min-height:44px}
-    .sumBtn .n{font-size:10px} .sumBtn .mv{font-size:9px}
-    .sumBtn{min-height:88px} .sumBtn img{width:32px;height:32px}
+    .sumBtn .n{font-size:8.5px;letter-spacing:-.03em} .sumBtn .mv{font-size:9px}
+    .sumBtn img{width:32px;height:32px}
   }
   @media (prefers-reduced-motion:reduce){
     .unit.walking .bob,.cloud{animation:none}
@@ -428,7 +445,7 @@
   <div id="bottomRow">
   <div id="midRow">
     <button class="midBtn" id="walletBtn">👛 錢包升級 Lv.<span id="walletLv">1</span><small id="walletInfo"></small></button>
-    <button class="midBtn" id="cannonBtn"><div class="fill" id="cannonFill"></div><span>💥 傳說砲 <span id="cannonPct">0%</span><small>集滿發射：全體敵人重擊＋擊退</small></span></button>
+    <button class="midBtn" id="cannonBtn"><div class="fill" id="cannonFill"></div><span>💥 傳說砲 <span id="cannonPct">0%</span><small>全體敵人重擊＋擊退</small></span></button>
   </div>
 
   <div id="summonBar" aria-label="傳說寶可夢出兵列"></div>
@@ -479,6 +496,7 @@ let homeHp=0, homeMax=0, enemyHp=0, enemyMax=0;
 let mine=[], foes=[], projectiles=[], cooldowns=LEGENDS.map(()=>0);
 let spawnTimer=0, bossSpawned=false, kills=0, earned=0;
 let running=false, gameOver=false, speedMul=1, soundOn=true, musicOn=true;
+let runId=0;   /* 每開一關 +1；上一關排的 setTimeout（結算畫面、地面招式、砲擊特效）不得打進新關 */
 const MAX_MINE=10, MAX_FOES=10;   /* 場上單位上限：太多隻同時動會讓手機瀏覽器負荷爆掉重載頁面（看起來像打到一半重新開始） */
 let frameEma=16;                  /* 平均幀時間，太慢就自動減少特效 */
 
@@ -635,15 +653,20 @@ function stopMusic(){
 
 /* ---------------- 特效 ---------------- */
 /* 特效節點上限：粒子生太多會讓手機瀏覽器記憶體爆掉、自己重載頁面（看起來像打到一半重新開始） */
-function fxFull(){ return arena.childElementCount>52; }
-function restartAnim(el,cls){ el.classList.remove(cls); requestAnimationFrame(()=>el.classList.add(cls)); }
+function fxFull(){ return arena.childElementCount>46; }
+/* 重啟 CSS 動畫：同一個 frame 內完成，不先拿掉 class 等下一幀（那一幀會閃回原位，看起來像跳） */
+function restartAnim(el,cls){
+  if(el.classList.contains(cls)){ el.classList.remove(cls); void el.offsetWidth; }
+  el.classList.add(cls);
+}
+const bannerEl=$("banner"), bannerSpan=bannerEl.querySelector("span");
 function banner(text){
-  const b=$("banner"); b.querySelector("span").innerHTML=text;
-  restartAnim(b,"show");
+  if(bannerSpan._v!==text){ bannerSpan._v=text; bannerSpan.textContent=text; }
+  restartAnim(bannerEl,"show");
 }
 function burst(xPct,bottomPct,color,n){
-  if(fxFull()) return;
-  n=Math.min(n||6,5);
+  if(fxFull()||frameEma>34) return;
+  n=Math.min(n||6,frameEma>24?2:4);
   for(let i=0;i<n;i++){
     const p=document.createElement("div");
     p.className="particle"; p.style.background=color;
@@ -655,12 +678,13 @@ function burst(xPct,bottomPct,color,n){
       {transform:"translate(calc(-50% + "+(Math.cos(ang)*d)+"px),calc(50% + "+(Math.sin(ang)*d)+"px)) scale(.2)",opacity:0}
     ],{duration:360+Math.random()*220,easing:"ease-out"}).onfinish=()=>p.remove();
   }
+  if(frameEma>24) return;
   const ring=document.createElement("div");
   ring.className="ring"; ring.style.left=xPct+"%"; ring.style.bottom=bottomPct+"%"; ring.style.borderColor=color;
   arena.appendChild(ring); setTimeout(()=>ring.remove(),400);
 }
 function splashAt(xPct,bottomPct,color){
-  if(fxFull()) return;
+  if(fxFull()||frameEma>30) return;
   for(let i=0;i<3;i++){
     const p=document.createElement("div");
     p.className="particle"; p.style.background=color;
@@ -691,7 +715,6 @@ function spikesAt(xPct,color){
     arena.appendChild(sp); setTimeout(()=>sp.remove(),900);
   });
   burst(xPct,18,color,6);
-  restartAnim(arena,"miniQuake");
 }
 function impactFx(projKind,xPct,bottomPct,color){
   switch(projKind){
@@ -711,8 +734,7 @@ function impactFx(projKind,xPct,bottomPct,color){
       burst(xPct,bottomPct,color,5); break; }
     case "spike": spikesAt(xPct,color); break;
     case "rock":
-      burst(xPct,bottomPct,"#d8a35d",7); splashAt(xPct,16,"#c9a06a");
-      restartAnim(arena,"miniQuake"); break;
+      burst(xPct,bottomPct,"#d8a35d",7); splashAt(xPct,16,"#c9a06a"); break;
     case "poison":{
       const pd=document.createElement("div");
       pd.className="fxPuddle"; pd.style.left=xPct+"%"; pd.style.bottom="10%";
@@ -754,53 +776,80 @@ function buildSummonBar(){
     b._cd=b.querySelector('.cd'); bar.appendChild(b); sumBtns.push(b);
   });
 }
+/* HUD 元素只查一次、值沒變就不寫 DOM，避免每 0.18 秒整排重寫造成重排/閃爍 */
+const hudEl={};
+["stageNum","moneyNum","moneyMax","moneyPill","walletLv","walletBtn","walletInfo",
+ "cannonFill","cannonPct","cannonBtn","homeHpText","enemyHpText","homeHpFill","enemyHpFill"]
+ .forEach(id=>hudEl[id]=$(id));
+function setText(el,v){ v=String(v); if(el._v!==v){ el._v=v; el.textContent=v; } }
+function setScale(el,axis,v){
+  if(el._s===undefined||Math.abs(el._s-v)>.0015){ el._s=v; el.style.transform=axis+"("+v+")"; }
+}
+function setToggle(el,cls,on){ if(el.classList.contains(cls)!==!!on) el.classList.toggle(cls,!!on); }
 function updateHud(){
-  $("stageNum").textContent=stage;
-  $("moneyNum").textContent=Math.floor(money);
-  $("moneyMax").textContent=WALLET_MAX[walletLv-1];
-  $("moneyPill").classList.toggle("full",money>=WALLET_MAX[walletLv-1]-1);
-  $("walletLv").textContent=walletLv;
-  const wb=$("walletBtn");
+  setText(hudEl.stageNum,stage);
+  setText(hudEl.moneyNum,Math.floor(money));
+  setText(hudEl.moneyMax,WALLET_MAX[walletLv-1]);
+  setToggle(hudEl.moneyPill,"full",money>=WALLET_MAX[walletLv-1]-1);
+  setText(hudEl.walletLv,walletLv);
+  const wb=hudEl.walletBtn;
   if(walletLv>=WALLET_MAX.length){
-    $("walletInfo").textContent="已滿級 · 每秒 +"+WALLET_INC[walletLv-1];
-    wb.disabled=true;
+    setText(hudEl.walletInfo,"已滿級 · 每秒 +"+WALLET_INC[walletLv-1]);
+    if(!wb.disabled) wb.disabled=true;
   }else{
-    $("walletInfo").textContent="升級 💰"+WALLET_COST[walletLv-1]+" · 上限 "+WALLET_MAX[walletLv];
-    wb.disabled=!running||gameOver||money<WALLET_COST[walletLv-1];
+    setText(hudEl.walletInfo,"升級 💰"+WALLET_COST[walletLv-1]+" · 上限 "+WALLET_MAX[walletLv]);
+    const dis=!running||gameOver||money<WALLET_COST[walletLv-1];
+    if(wb.disabled!==dis) wb.disabled=dis;
   }
   const pct=Math.min(100,cannonCharge/CANNON_TIME*100);
-  $("cannonFill").style.transform="scaleX("+(pct/100)+")";
-  $("cannonPct").textContent=pct>=100?"發射！":Math.floor(pct)+"%";
-  $("cannonBtn").classList.toggle("ready",pct>=100&&running&&!gameOver);
-  $("homeHpText").textContent=Math.max(0,Math.ceil(homeHp))+"/"+homeMax;
-  $("enemyHpText").textContent=Math.max(0,Math.ceil(enemyHp))+"/"+enemyMax;
-  $("homeHpFill").style.transform="scaleX("+Math.max(0,homeHp/homeMax)+")";
-  $("enemyHpFill").style.transform="scaleX("+Math.max(0,enemyHp/enemyMax)+")";
-  LEGENDS.forEach((u,i)=>{
-    const b=sumBtns[i]; if(!b) return;
-    const cdPct=clamp(cooldowns[i]/u.cd*100,0,100);
-    b._cd.style.transform="scaleY("+(cdPct/100)+")";
+  setScale(hudEl.cannonFill,"scaleX",pct/100);
+  setText(hudEl.cannonPct,pct>=100?"發射！":Math.floor(pct)+"%");
+  setToggle(hudEl.cannonBtn,"ready",pct>=100&&running&&!gameOver);
+  setText(hudEl.homeHpText,Math.max(0,Math.ceil(homeHp))+"/"+homeMax);
+  setText(hudEl.enemyHpText,Math.max(0,Math.ceil(enemyHp))+"/"+enemyMax);
+  setScale(hudEl.homeHpFill,"scaleX",Math.max(0,homeHp/homeMax));
+  setScale(hudEl.enemyHpFill,"scaleX",Math.max(0,enemyHp/enemyMax));
+  for(let i=0;i<LEGENDS.length;i++){
+    const u=LEGENDS[i], b=sumBtns[i]; if(!b) continue;
+    setScale(b._cd,"scaleY",clamp(cooldowns[i]/u.cd,0,1));
     const can=running&&!gameOver&&cooldowns[i]<=0&&money>=u.cost&&mine.length<MAX_MINE;
-    b.classList.toggle("can",can);
-    b.classList.toggle("cant",!can);
-  });
+    setToggle(b,"can",can);
+    setToggle(b,"cant",!can);
+  }
 }
 </script>
 
 <script>
 "use strict";
 /* ---------------- 立體單位 ---------------- */
-let arenaW=0, arenaH=0;
-function placeUnit(u){ u.el.style.transform="translate("+(u.x/100*arenaW)+"px,0) translateX(-50%)"; }
-function placeProjEl(el,x,bottom){ el.style.transform="translate("+(x/100*arenaW)+"px,"+(-bottom/100*arenaH)+"px) translate(-50%,50%)"; }
+let arenaW=0, arenaH=0, measureQueued=false;
+function placeUnit(u){
+  /* 整數 px 定位：小數 px 在 iOS 上會讓透明邊圖片逐幀閃爍/抖動 */
+  u.el.style.transform="translate3d("+Math.round(u.x/100*arenaW)+"px,0,0) translateX(-50%)";
+}
+function placeProjEl(el,x,bottom){
+  el.style.transform="translate3d("+Math.round(x/100*arenaW)+"px,"+Math.round(-bottom/100*arenaH)+"px,0) translate(-50%,50%)";
+}
 function measureArena(){
-  arenaW=arena.clientWidth; arenaH=arena.clientHeight;
+  measureQueued=false;
+  const w=arena.clientWidth, h=arena.clientHeight;
+  if(Math.abs(w-arenaW)<1&&Math.abs(h-arenaH)<1) return;   /* 尺寸沒實質變化就不重排所有單位 */
+  arenaW=w; arenaH=h;
   mine.forEach(placeUnit); foes.forEach(placeUnit);
 }
-if(window.ResizeObserver) new ResizeObserver(measureArena).observe(arena);
+function queueMeasure(){
+  if(measureQueued) return;
+  measureQueued=true;
+  requestAnimationFrame(measureArena);
+}
+if(window.ResizeObserver) new ResizeObserver(queueMeasure).observe(arena);
+window.addEventListener("orientationchange",queueMeasure);
+const unitTemplate=document.createElement("div");
+unitTemplate.innerHTML='<div class="shadow"></div><div class="hpBar"><i></i></div>'
+  +'<div class="bob"><img class="mainImg" decoding="async" draggable="false"></div>';
 function makeUnit(def,side,scale){
   const lane=Math.random();                       /* 深度跑道 0(後)..1(前)：越前越大、影子越深 */
-  const el=document.createElement("div");
+  const el=unitTemplate.cloneNode(true);
   el.className="unit spawnIn walking walk-"+def.walk+" atk-"+def.atk+(side<0?" enemy":"");
   const size=def.size*1.32*(0.9+lane*0.2);
   el.style.width=size+"%";
@@ -812,14 +861,17 @@ function makeUnit(def,side,scale){
   el.style.opacity=(0.94+lane*0.06).toFixed(2);   /* 後排稍淡，做出遠近 */
   el.style.setProperty("--bobDur",Math.max(.17,Math.min(.9,1.4/def.spd)).toFixed(2)+"s");
   const flip=side>0?def.flip:-def.flip;
-  el.innerHTML='<div class="shadow" style="opacity:'+(0.55+lane*0.45).toFixed(2)+'"></div><div class="hpBar"><i style="width:100%"></i></div>'
-    +'<div class="bob"><img class="mainImg" src="'+def.img+'" alt="'+def.name+'" decoding="async" draggable="false" style="transform:scaleX('+flip+')"></div>';
+  el.children[0].style.opacity=(0.55+lane*0.45).toFixed(2);
+  const hpFill=el.children[1].firstChild;
+  hpFill.style.transform="scaleX(1)";
+  const img=el.children[2].firstChild;
+  img.src=def.img; img.alt=def.name; img.style.transform="scaleX("+flip+")";
   arena.appendChild(el);
   setTimeout(()=>el.classList.remove("spawnIn"),440);
-  const u={def,side,lane,el,hpFill:el.querySelector(".hpBar>i"),
+  const u={def,side,lane,el,hpFill,
     x:side>0?HOME_FRONT+2:ENEMY_FRONT-2,
     hp:def.hp*scale,maxHp:def.hp*scale,
-    dmg:def.dmg*scale,cool:.3,slowUntil:0,stunUntil:0,kbStage:0,dead:false,dustT:0};
+    dmg:def.dmg*scale,cool:.3,slowUntil:0,stunUntil:0,kbStage:0,dead:false,dustT:0,_walking:true};
   if(!arenaW) measureArena();
   placeUnit(u);
   return u;
@@ -870,8 +922,9 @@ function damageUnit(u,dmg,color,opts){
   u.el.classList.add("hurt");
   clearTimeout(u.hurtT); u.hurtT=setTimeout(()=>u.el.classList.remove("hurt"),150);
   const pct=Math.max(0,u.hp/u.maxHp*100);
-  u.hpFill.style.width=pct+"%";
-  u.hpFill.className=pct<30?"low":"";
+  u.hpFill.style.transform="scaleX("+(pct/100)+")";
+  const low=pct<30;
+  if(u.hpFill.classList.contains("low")!==low) u.hpFill.classList.toggle("low",low);
   const bottom=20+u.lane*10+u.def.size*0.7;
   burst(u.x,bottom-6,color,4);
   if(opts.slow) u.slowUntil=performance.now()+2200;
@@ -880,7 +933,7 @@ function damageUnit(u,dmg,color,opts){
   if(u.hp>0&&stageIdx>u.kbStage){ u.kbStage=stageIdx; knockback(u,2.6); }
   if(u.hp<=0){
     u.dead=true;
-    u.el.classList.add("dying"); u.el.classList.remove("walking");
+    u.el.classList.add("dying"); setWalking(u,false);
     burst(u.x,bottom-4,"#ffd83d",8);
     setTimeout(()=>u.el.remove(),520);
     if(u.side<0){
@@ -917,7 +970,7 @@ function damageBase(side,dmg){
 /* ---------------- 招式發射：每隻彈道／軌跡不同 ---------------- */
 function unitBottom(u){ return 20+u.lane*10+u.def.size*0.65; }
 function spawnProj(u,target,visual,offsetX,offsetBottom,delay){
-  if(visual&&projectiles.length>16) return;
+  if(visual&&projectiles.length>=14) return;
   const def=u.def;
   const startX=u.x+(offsetX||0), startBottom=unitBottom(u)+(offsetBottom||0);
   const tx0=target?target.x:(u.side>0?ENEMY_FRONT:HOME_FRONT);
@@ -938,8 +991,9 @@ function fireProjectile(u,target){
   playMoveSfx(def);
   if(def.traj==="ground"){                        /* 固拉多：地面爆出岩刺 */
     const tx=target?target.x:(u.side>0?ENEMY_FRONT:HOME_FRONT);
+    const rid=runId;
     setTimeout(()=>{
-      if(gameOver) return;
+      if(gameOver||rid!==runId) return;
       impactFx("spike",tx,20,def.color);
       const alive=target&&!target.dead&&(u.side>0?foes:mine).includes(target);
       hitTargets(u,alive?target:null);
@@ -991,15 +1045,20 @@ function nearestFoe(u){
   }
   return best&&bestD<=u.def.range+2?best:null;
 }
+function setWalking(u,on){
+  if(u._walking===on) return;
+  u._walking=on;
+  u.el.classList.toggle("walking",on);
+}
 function stepUnit(u,dt,now){
   if(u.dead) return;
   const target=nearestFoe(u);
   const baseDist=u.side>0?(ENEMY_FRONT-u.x):(u.x-HOME_FRONT);
   const inBaseRange=baseDist<=u.def.range;
   u.cool-=dt;
-  if(now<u.stunUntil){ u.el.classList.remove("walking"); return; }
+  if(now<u.stunUntil){ setWalking(u,false); return; }
   if(target||inBaseRange){
-    u.el.classList.remove("walking");
+    setWalking(u,false);
     if(u.cool<=0){
       u.cool=u.def.atkCd;
       restartAnim(u.el,"attacking");
@@ -1007,7 +1066,7 @@ function stepUnit(u,dt,now){
       fireProjectile(u,target);
     }
   }else{
-    u.el.classList.add("walking");
+    setWalking(u,true);
     const slow=now<u.slowUntil?0.45:1;
     u.x=clamp(u.x+u.side*u.def.spd*slow*dt,HOME_FRONT-1,ENEMY_FRONT+1);
     placeUnit(u);
@@ -1055,8 +1114,9 @@ $("cannonBtn").addEventListener("click",()=>{
   sw.className="shockwave"; sw.style.left="10%"; sw.style.bottom="30%";
   arena.appendChild(sw); setTimeout(()=>sw.remove(),900);
   burst(11,32,"#ffe93d",6); burst(11,32,"#ff9f1c",6);
+  const rid=runId;
   for(let i=0;i<7;i++)
-    setTimeout(()=>burst(16+i*11,26+Math.random()*14,["#ffe93d","#ff9f1c","#ffffff"][i%3],5),i*45);
+    setTimeout(()=>{ if(rid===runId) burst(16+i*11,26+Math.random()*14,["#ffe93d","#ff9f1c","#ffffff"][i%3],5); },i*45);
   sfx.cannon(); buzz([90,40,140,40,180]);
   const dmg=260+stage*90;
   [...foes].forEach(e=>{
@@ -1070,9 +1130,9 @@ $("cannonBtn").addEventListener("click",()=>{
 <script>
 "use strict";
 /* ---------------- 主迴圈 ---------------- */
-let lastT=performance.now(), hudTimer=0;
+let lastT=performance.now(), hudTimer=0, rafId=null;
 function tick(now){
-  requestAnimationFrame(tick);
+  rafId=requestAnimationFrame(tick);   /* 全遊戲只有這一條 rAF 鏈，startLoop 有防重入 */
   const rawDt=Math.min(.05,(now-lastT)/1000); lastT=now;
   frameEma=frameEma*.95+rawDt*1000*.05;
   if(!running||gameOver) return;
@@ -1080,7 +1140,7 @@ function tick(now){
 
   money=Math.min(WALLET_MAX[walletLv-1],money+WALLET_INC[walletLv-1]*dt);
   cannonCharge=Math.min(CANNON_TIME,cannonCharge+dt);
-  cooldowns=cooldowns.map(c=>Math.max(0,c-dt));
+  for(let i=0;i<cooldowns.length;i++) if(cooldowns[i]>0) cooldowns[i]=Math.max(0,cooldowns[i]-dt);
 
   spawnTimer-=dt;
   if(spawnTimer<=0&&foes.length<MAX_FOES){
@@ -1089,13 +1149,14 @@ function tick(now){
     spawnTimer=Math.max(2.1,5.3-stage*0.38)*(0.75+Math.random()*0.6);
   }
 
-  [...mine].forEach(u=>stepUnit(u,dt,now));
-  [...foes].forEach(u=>stepUnit(u,dt,now));
+  for(let i=0;i<mine.length;i++) stepUnit(mine[i],dt,now);
+  for(let i=0;i<foes.length;i++) stepUnit(foes[i],dt,now);
 
-  for(const p of [...projectiles]){
+  for(let pi=projectiles.length-1;pi>=0;pi--){
+    const p=projectiles[pi];
     p.t+=dt;
-    if(p.t<0){ p.el.style.opacity="0"; continue; }
-    p.el.style.opacity="1";
+    if(p.t<0){ if(p._shown!==false){ p._shown=false; p.el.style.opacity="0"; } continue; }
+    if(p._shown!==true){ p._shown=true; p.el.style.opacity="1"; }
     const targetAlive=p.target&&!p.target.dead&&(p.side>0?foes:mine).includes(p.target);
     let tx, tBottom;
     if(p.traj==="rain"){ tx=p.rainTx; tBottom=targetAlive?unitBottom(p.target)-4:24; }
@@ -1105,7 +1166,7 @@ function tick(now){
     }
     const prog=clamp(p.t/p.dur,0,1);
     if(prog>=1){
-      p.el.remove(); projectiles=projectiles.filter(x=>x!==p);
+      p.el.remove(); projectiles.splice(pi,1);
       impactFx(p.kind,tx,tBottom,p.color);
       if(!p.visual) hitTargets(p.from,targetAlive?p.target:null);
       continue;
@@ -1122,17 +1183,27 @@ function tick(now){
   hudTimer-=rawDt;
   if(hudTimer<=0){ hudTimer=.18; updateHud(); }
 }
-requestAnimationFrame(tick);
+function startLoop(){
+  if(rafId!==null) return;             /* 已在跑就不重複開第二條迴圈 */
+  lastT=performance.now();
+  rafId=requestAnimationFrame(tick);
+}
+function stopLoop(){
+  if(rafId!==null){ cancelAnimationFrame(rafId); rafId=null; }
+}
+startLoop();
 
 /* ---------------- 關卡流程 ---------------- */
 const STAGE_SCENES=["","dusk","night"];
 function clearField(){
-  mine.forEach(u=>u.el.remove()); mine=[];
-  foes.forEach(u=>u.el.remove()); foes=[];
-  projectiles.forEach(p=>p.el.remove()); projectiles=[];
-  arena.querySelectorAll(".particle,.ring,.slash,.proj,.fxBolt,.fxSpike,.fxVortex,.fxPuddle,.dust").forEach(el=>el.remove());
+  mine=[]; foes=[]; projectiles=[];
+  /* 連已退場但還在播死亡動畫的單位、衝擊波、光柱一起清掉，不留到下一關 */
+  arena.querySelectorAll(".unit,.particle,.ring,.slash,.proj,.fxBolt,.fxSpike,.fxVortex,.fxPuddle,.dust,.shockwave,.pillar")
+    .forEach(el=>el.remove());
+  bannerEl.classList.remove("show");
 }
 function startStage(n){
+  runId++;
   stage=n; gameOver=false;
   money=340; walletLv=1; cannonCharge=CANNON_TIME*0.55;
   cooldowns=LEGENDS.map(()=>0);
@@ -1150,10 +1221,12 @@ function startStage(n){
 function winStage(){
   gameOver=true; running=false; sfx.win(); buzz([50,60,50,60,120]);
   restartAnim(arena,"quake");
+  const rid=runId;
   for(let i=0;i<4;i++)
-    setTimeout(()=>burst(ENEMY_FRONT-4+Math.random()*8,22+Math.random()*26,
-      ["#ffd83d","#ff8a2a","#ff4757","#7dff9a"][i%4],8),i*160);
+    setTimeout(()=>{ if(rid===runId) burst(ENEMY_FRONT-4+Math.random()*8,22+Math.random()*26,
+      ["#ffd83d","#ff8a2a","#ff4757","#7dff9a"][i%4],8); },i*160);
   setTimeout(()=>{
+    if(rid!==runId) return;
     showOverlay(
       '<h1>🏆 第 '+stage+' 關勝利！</h1>'
       +'<p>敵塔被傳說寶可夢軍團推倒了！下一關敵人更強、敵塔更硬，記得先升級錢包再出大隻的。</p>'
@@ -1167,9 +1240,11 @@ function winStage(){
 function loseStage(){
   gameOver=true; running=false; sfx.lose(); buzz([120,80,160]);
   restartAnim(arena,"quake");
+  const rid=runId;
   for(let i=0;i<3;i++)
-    setTimeout(()=>burst(HOME_FRONT-2+Math.random()*7,22+Math.random()*24,"#ff6b6b",8),i*170);
+    setTimeout(()=>{ if(rid===runId) burst(HOME_FRONT-2+Math.random()*7,22+Math.random()*24,"#ff6b6b",8); },i*170);
   setTimeout(()=>{
+    if(rid!==runId) return;
     showOverlay(
       '<h1>🏚️ 家園被攻破了…</h1>'
       +'<p>小技巧：先出便宜的夢幻、雷公擋線，錢包升到 Lv.3 以上再出固拉多、超夢這種大隻的；敵人擠成一團時用傳說砲清場。</p>'
@@ -1239,13 +1314,22 @@ document.addEventListener("fullscreenchange",()=>{
   $("fsBtn").classList.toggle("on",!!document.fullscreenElement);
 });
 document.addEventListener("visibilitychange",()=>{
-  if(document.hidden){ if(musicTimer){ clearInterval(musicTimer); musicTimer=null; } }
-  else{ lastT=performance.now(); if(musicOn&&running) startMusic(); }
+  if(document.hidden){
+    stopLoop();
+    if(musicTimer){ clearInterval(musicTimer); musicTimer=null; }
+  }else{
+    startLoop();                       /* lastT 已在 startLoop 重設，回前景不會瞬移 */
+    if(musicOn&&running) startMusic();
+  }
 });
 /* 連點出兵時擋掉雙擊縮放、長按選單、捏合縮放，避免畫面被系統手勢打斷 */
-document.addEventListener("gesturestart",e=>e.preventDefault());
+document.addEventListener("gesturestart",e=>e.preventDefault(),{passive:false});
 document.addEventListener("dblclick",e=>e.preventDefault());
 document.addEventListener("contextmenu",e=>e.preventDefault());
+/* 遊戲區滑動一律不捲頁面（捲動會觸發 Safari 工具列伸縮、橡皮筋回彈）；結算卡片本身保留捲動 */
+document.addEventListener("touchmove",e=>{
+  if(!e.target.closest||!e.target.closest(".card")) e.preventDefault();
+},{passive:false});
 function showOverlay(html){ $("overlayCard").innerHTML=html; $("overlay").classList.add("show"); }
 function hideOverlay(){ $("overlay").classList.remove("show"); }
 
